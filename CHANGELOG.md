@@ -23,6 +23,12 @@ Releases before 2.0.0 are described on the
 - **The German name of the outdoor temperature is spelled correctly.** It read
   „Außentemperartur (T10)“. Existing entity IDs keep the old spelling, since
   renaming a translation does not change them.
+- **A change made through a service call names its cause in the logbook.**
+  Home Assistant credits a state change to the call before it for five
+  seconds, and the device reports a write only once it has read it back and
+  been polled, which often takes longer. The change then showed with no cause,
+  as if the unit had made it. An entity now holds the call's context until the
+  device reports the value written.
 
 ## 2.3.2 - 2026-11-05
 

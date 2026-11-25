@@ -13,7 +13,7 @@ from datetime import datetime
 
 import pytest
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from modbus_connection import IllegalDataAddressError
@@ -435,3 +435,42 @@ async def test_a_select_writes_the_option_it_maps_to(
     await wgt_entry.runtime_data.async_wait_for_writes()
 
     assert [event.address for event in written] == [101]
+
+
+async def test_a_write_keeps_the_context_that_asked_for_it(
+    hass: HomeAssistant,
+    mock_modbus,
+    unit: MockModbusUnit,
+    wgt_entry: MockConfigEntry,
+    instant_writes: None,
+    freezer,
+) -> None:
+    """The state the device reads back is attributed to the call that wrote it.
+
+    Home Assistant credits a state change to a call for five seconds. The device
+    reads a write back and is polled after that, which on a busy bus takes
+    longer, and the logbook then says nobody changed it.
+    """
+    await setup_entry(hass, wgt_entry)
+    entity_id = _entity_id(hass, wgt_entry, "room_1_climate")
+    assert hass.states.get(entity_id).state == "heat"
+
+    context = Context()
+    task = hass.async_create_task(
+        hass.services.async_call(
+            "climate",
+            "set_hvac_mode",
+            {"entity_id": entity_id, "hvac_mode": "fan_only"},
+            blocking=True,
+            context=context,
+        )
+    )
+    # The bus is busy: by the time the device reports, the call is old.
+    freezer.tick(10)
+    await task
+    await wgt_entry.runtime_data.async_wait_for_writes()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    assert state.state == "fan_only"
+    assert state.context.id == context.id

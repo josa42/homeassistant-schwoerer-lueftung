@@ -16,10 +16,12 @@ from ``description.key`` exactly the way the pre-2.0 code derived them from
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.core import Context, callback
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -33,6 +35,12 @@ _LOGGER = logging.getLogger(__name__)
 # The sub-system every room entity reports under. Rooms are polled as one
 # component group, so they share a single report name.
 ROOMS = "rooms"
+
+# How long a write waits for the device to report its value before the context
+# it was asked under is let go. The readback and the poll after a burst take
+# seconds; a value that never shows up was not taken, and whatever changes the
+# field later is not this write.
+WRITE_CONTEXT_FOR = 120.0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -66,6 +74,9 @@ class SchwoererEntity(CoordinatorEntity[Coordinator]):
         self.entity_description = description
         self._room_number = room_number
         self._unknown_codes: set[int] = set()
+        # Per field written: the value, the context it was asked under, and
+        # until when to wait for it. See _handle_coordinator_update.
+        self._written: dict[str, tuple[Any, Context, float]] = {}
 
         entry = coordinator.config_entry
 
@@ -162,7 +173,47 @@ class SchwoererEntity(CoordinatorEntity[Coordinator]):
 
     async def _async_write(self, value: Any) -> None:
         """Write the entity's field back to the device."""
+        await self._async_write_field(self._field, value)
+
+    async def _async_write_field(self, field: str, value: Any) -> None:
+        """Write one field of this entity's sub-system, keeping who asked."""
         component = self._component
         if component is None:
             return
-        await self.coordinator.async_write(component, self._field, value)
+        if self._context is not None:
+            self._written[field] = (
+                value,
+                self._context,
+                time.monotonic() + WRITE_CONTEXT_FOR,
+            )
+        await self.coordinator.async_write(component, field, value)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Attribute the state that shows a write to the call that wrote it.
+
+        Home Assistant credits a state change to the call before it for five
+        seconds. The device reports a write once it has been read back and the
+        burst has been polled, which on a busy bus takes longer, and the
+        logbook then says nothing caused the change. So the context is held
+        until the device reports the value it was asked for.
+        """
+        now = time.monotonic()
+        component = self._component
+        for field, (value, context, until) in list(self._written.items()):
+            if now > until:
+                del self._written[field]
+            elif component is not None and _same(getattr(component, field), value):
+                del self._written[field]
+                self.async_set_context(context)
+        super()._handle_coordinator_update()
+
+
+def _same(reported: Any, written: Any) -> bool:
+    """Whether the device reports the value written, to its tenth of a degree."""
+    if isinstance(reported, float) or isinstance(written, float):
+        try:
+            return abs(float(reported) - float(written)) < 0.05
+        except (TypeError, ValueError):
+            return False
+    return reported == written

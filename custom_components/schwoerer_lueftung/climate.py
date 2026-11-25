@@ -92,15 +92,13 @@ class RoomClimate(SchwoererEntity, ClimateEntity):
         # Clamp rather than let the field's validator reject: a thermostat card
         # can ask for a value outside the device's range.
         temperature = max(self._attr_min_temp, min(self._attr_max_temp, temperature))
-        await self.coordinator.async_write(component, "target_temperature", temperature)
+        await self._async_write_field("target_temperature", temperature)
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         component = self._component
         if component is None:
             return
 
-        await self.coordinator.async_write(
-            component,
-            "auxiliary_heating_enabled",
-            1 if hvac_mode == HVACMode.HEAT else 0,
+        await self._async_write_field(
+            "auxiliary_heating_enabled", 1 if hvac_mode == HVACMode.HEAT else 0
         )
