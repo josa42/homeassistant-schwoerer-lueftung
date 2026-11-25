@@ -180,13 +180,18 @@ class SchwoererEntity(CoordinatorEntity[Coordinator]):
         component = self._component
         if component is None:
             return
+        claim = None
         if self._context is not None:
-            self._written[field] = (
-                value,
-                self._context,
-                time.monotonic() + WRITE_CONTEXT_FOR,
-            )
-        await self.coordinator.async_write(component, field, value)
+            claim = (value, self._context, time.monotonic() + WRITE_CONTEXT_FOR)
+            self._written[field] = claim
+        try:
+            await self.coordinator.async_write(component, field, value)
+        except Exception:
+            # Not taken, so whatever sets the field next is not this call. A
+            # newer write may have replaced the claim already, and keeps it.
+            if claim is not None and self._written.get(field) is claim:
+                del self._written[field]
+            raise
 
     @callback
     def _handle_coordinator_update(self) -> None:

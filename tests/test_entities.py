@@ -14,9 +14,10 @@ from datetime import datetime
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from modbus_connection import IllegalDataAddressError
+from modbus_connection import IllegalDataAddressError, ServerDeviceFailureError
 from modbus_connection.mock import MockModbusUnit
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -474,3 +475,37 @@ async def test_a_write_keeps_the_context_that_asked_for_it(
     state = hass.states.get(entity_id)
     assert state.state == "fan_only"
     assert state.context.id == context.id
+
+
+async def test_a_write_that_failed_claims_nothing(
+    hass: HomeAssistant,
+    mock_modbus,
+    unit: MockModbusUnit,
+    wgt_entry: MockConfigEntry,
+    instant_writes: None,
+    freezer,
+) -> None:
+    """The value set at the panel afterwards is the panel's, not the call's."""
+    await setup_entry(hass, wgt_entry)
+    entity_id = _entity_id(hass, wgt_entry, "room_1_climate")
+
+    unit.fail_write(440, ServerDeviceFailureError(4))
+    context = Context()
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "climate",
+            "set_hvac_mode",
+            {"entity_id": entity_id, "hvac_mode": "fan_only"},
+            blocking=True,
+            context=context,
+        )
+    unit.fail_write(440, None)
+
+    freezer.tick(10)
+    unit.holding[440] = 0
+    await wgt_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    assert state.state == "fan_only"
+    assert state.context.id != context.id
