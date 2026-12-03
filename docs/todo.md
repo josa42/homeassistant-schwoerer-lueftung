@@ -34,11 +34,13 @@ they are recorded so they are not rediscovered from scratch.
   minutes: if 49 has the circuit reversed, T7 runs hot and T8 cold, as during
   a defrost. Not done in winter, since it cools the house.
 - **Drop the fallbacks for Home Assistant before 2026.11.** The device
-  registration in `coordinator.py` uses the API of 2026.11 when Home Assistant
-  has it, and the old one otherwise: the minimum is still 2026.9.0, and
+  registration in `coordinator.py` and the temperatures in `climate.py` use
+  the APIs of 2026.11 when Home Assistant has them, and the old ones
+  otherwise: the minimum is still 2026.9.0, and
   pytest-homeassistant-custom-component has no release for 2026.11 or later
   yet. Once it has, move the tests to it, raise the minimum to 2026.11, and
-  keep only the new branch. The old API stops working in 2027.12.
+  keep only the new branches. The old APIs stop working in 2027.11 (climate)
+  and 2027.12 (device info).
 - **Decide whether the room devices become child devices.** Home Assistant
   2026.11 added child devices (`ChildDeviceInfo` with `parent_device_id`) as an
   alternative to linking with `via_device_id`. Child devices are meant for

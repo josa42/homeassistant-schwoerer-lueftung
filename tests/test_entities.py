@@ -331,6 +331,18 @@ async def test_every_room_gets_a_temperature_sensor(
     assert state.attributes["room_number"] == 1
 
 
+async def test_the_room_climate_reports_its_temperatures(
+    hass: HomeAssistant, mock_modbus, wgt_entry: MockConfigEntry
+) -> None:
+    """Through the native members from 2026.11 on, the old ones before."""
+    await setup_entry(hass, wgt_entry)
+
+    state = _by_unique_id(hass, wgt_entry, "room_1_climate")
+    assert state is not None
+    assert state.attributes["current_temperature"] == 21.0
+    assert state.attributes["temperature"] == 22.0
+
+
 async def test_the_room_sensor_costs_no_extra_reads(
     hass: HomeAssistant,
     mock_modbus,

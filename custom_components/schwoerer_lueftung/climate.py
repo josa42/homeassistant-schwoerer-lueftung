@@ -15,6 +15,11 @@ from .coordinator import Coordinator, SchwoererConfigEntry
 from .device.components import ROOM_TEMPERATURE_MAX, ROOM_TEMPERATURE_MIN
 from .entity import ROOMS, SchwoererEntity, SchwoererEntityDescription
 
+# Home Assistant 2026.11 moved climate temperatures to native_ members, and
+# warns about the old ones from 2026.12 on; earlier releases know only the old
+# ones. See docs/todo.md.
+_NATIVE_TEMPERATURES = hasattr(ClimateEntity, "native_temperature_unit")
+
 # The room's current temperature is what this entity is "keyed" on; the target
 # and the heating enable are read off the same room component.
 ROOM_CLIMATE = SchwoererEntityDescription(
@@ -44,7 +49,10 @@ async def async_setup_entry(
 class RoomClimate(SchwoererEntity, ClimateEntity):
     """Room temperature and heating mode. (Raumklima)"""
 
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if _NATIVE_TEMPERATURES:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
     _attr_hvac_modes = [HVACMode.FAN_ONLY, HVACMode.HEAT]
     _attr_min_temp = ROOM_TEMPERATURE_MIN
@@ -62,14 +70,19 @@ class RoomClimate(SchwoererEntity, ClimateEntity):
         )
         self._attr_translation_key = ROOM_CLIMATE.key
 
-    @property
-    def current_temperature(self) -> float | None:
+    def _current_temperature(self) -> float | None:
         return self._value
 
-    @property
-    def target_temperature(self) -> float | None:
+    def _target_temperature(self) -> float | None:
         component = self._component
         return None if component is None else component.target_temperature
+
+    if _NATIVE_TEMPERATURES:
+        native_current_temperature = property(_current_temperature)
+        native_target_temperature = property(_target_temperature)
+    else:
+        current_temperature = property(_current_temperature)
+        target_temperature = property(_target_temperature)
 
     @property
     def hvac_mode(self) -> HVACMode | None:
