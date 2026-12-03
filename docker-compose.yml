@@ -11,3 +11,23 @@ services:
     network_mode: bridge
     ports:
       - "8123:8123"
+    # Docker Desktop resolves this on its own; on Linux it has to be mapped.
+    # The mock WGT is reached through it.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # A mock WGT to set the integration up against, with the host
+  # host.docker.internal. The default bridge network has no service names, so
+  # Home Assistant reaches it through the port published on the host. Options
+  # go in MOCK_WGT_ARGS, see `python3 scripts/mock_wgt.py --help`.
+  mock-wgt:
+    container_name: schwoerer-lueftung-mock-wgt
+    image: python:3.14-alpine
+    command: python /scripts/mock_wgt.py ${MOCK_WGT_ARGS:-}
+    volumes:
+      - ./scripts:/scripts:ro
+      - /etc/localtime:/etc/localtime:ro
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - "502:502"

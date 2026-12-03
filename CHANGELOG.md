@@ -11,6 +11,11 @@ Releases before 2.0.0 are described on the
   `docs/manual_installation.de.md` sit next to the English versions, with a
   language switch at the top of each, and name entities as the German
   interface does.
+- **A mock WGT to develop against without the hardware.** `make dev-up`
+  starts it next to the dev instance of Home Assistant, which reaches it as
+  `host.docker.internal`. It serves the documented register map, refuses
+  reads the way the controller does, and simulates fans, shock ventilation,
+  heating and the clock.
 
 ### Changed
 

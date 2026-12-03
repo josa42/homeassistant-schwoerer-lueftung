@@ -10,8 +10,11 @@ help:
 	@echo "Available commands:"
 	@echo ""
 	@echo "Development:"
-	@echo "  make dev-up       - Start local Home Assistant for testing (pulls the latest image)"
-	@echo "  make dev-down     - Stop local Home Assistant"
+	@echo "  make dev-up       - Start local Home Assistant and a mock WGT for testing"
+	@echo "                     (pulls the latest images). Add the mock in Home"
+	@echo "                     Assistant as host.docker.internal; pass options"
+	@echo "                     with MOCK_WGT_ARGS=\"--model wrt\""
+	@echo "  make dev-down     - Stop local Home Assistant and the mock"
 	@echo "  make dev-logs     - Follow Home Assistant logs"
 	@echo "  make dev-restart  - Restart after code changes"
 	@echo ""
@@ -110,6 +113,7 @@ dev-up:
 	@cp -n config.template.yaml config/configuration.yaml 2>/dev/null || true
 	@touch config/automations.yaml config/scripts.yaml config/scenes.yaml config/secrets.yaml 2>/dev/null || true
 	@echo "Access at: http://localhost:8123"
+	@echo "Mock WGT at: host.docker.internal (port 502)"
 	@echo "Checking for a newer Home Assistant image..."
 	@# `stable` is a moving tag, and docker keeps serving whatever it cached
 	@# the first time. Without this the container silently stays on an old
