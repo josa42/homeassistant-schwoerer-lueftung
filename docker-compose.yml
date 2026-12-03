@@ -1,7 +1,7 @@
 services:
   homeassistant:
     container_name: schwoerer-lueftung-ha-test
-    image: ghcr.io/home-assistant/home-assistant:stable
+    image: ghcr.io/home-assistant/home-assistant:2026.12
     volumes:
       - ./config:/config
       - ./custom_components:/config/custom_components

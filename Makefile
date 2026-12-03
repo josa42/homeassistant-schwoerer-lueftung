@@ -115,9 +115,9 @@ dev-up:
 	@echo "Access at: http://localhost:8123"
 	@echo "Mock WGT at: host.docker.internal (port 502)"
 	@echo "Checking for a newer Home Assistant image..."
-	@# `stable` is a moving tag, and docker keeps serving whatever it cached
-	@# the first time. Without this the container silently stays on an old
-	@# release and the integration fails to import APIs that exist upstream.
+	@# `2026.12` is a moving tag for that release's patch versions, and docker
+	@# keeps serving whatever it cached the first time. Without this the
+	@# container silently stays on an older patch release.
 	docker-compose pull
 	docker-compose up -d
 	@echo ""
