@@ -30,6 +30,9 @@ Releases before 2.0.0 are described on the
 
 ### Fixed
 
+- **Home Assistant 2026.12 no longer warns about how the device is
+  registered.** From 2026.11 on it is registered through the new device API
+  instead of the dict form that stops working in Home Assistant 2027.12.
 - **The German name of the outdoor temperature is spelled correctly.** It read
   „Außentemperartur (T10)“. Existing entity IDs keep the old spelling, since
   renaming a translation does not change them.

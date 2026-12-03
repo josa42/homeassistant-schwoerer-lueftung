@@ -94,8 +94,15 @@ async def test_room_devices_hang_off_the_main_device(
     # The registry resolves the deprecated `via_device` to the same link, so
     # the device info itself is what pins which of the two we pass.
     room_info = wgt_entry.runtime_data.get_room_device(1)
-    assert room_info["via_device_id"] == main.id
-    assert "via_device" not in room_info
+    if isinstance(room_info, dict):
+        # Home Assistant before 2026.11, where DeviceInfo is a dict.
+        assert room_info["via_device_id"] == main.id
+        assert "via_device" not in room_info
+    else:
+        from homeassistant.helpers.typing import Undefined
+
+        assert room_info.via_device_id == main.id
+        assert room_info.via_device is Undefined
 
     # Passing the identifier tuple makes Home Assistant log a deprecation
     # warning naming this integration, which is the visible symptom.

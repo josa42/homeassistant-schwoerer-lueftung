@@ -139,9 +139,18 @@ class Coordinator(DataUpdateCoordinator[UpdateReport]):
         cannot serve: it is not unique across config entries, which is why
         `via_device` is deprecated in 2026.9 for removal in 2027.8.
         """
-        entry = device_registry.async_get(self.hass).async_get_or_create(
-            config_entry_id=self.config_entry.entry_id, **self.get_device()
-        )
+        registry = device_registry.async_get(self.hass)
+        if hasattr(registry, "async_get_or_create_from_info"):
+            entry = registry.async_get_or_create_from_info(
+                config_entry_id=self.config_entry.entry_id,
+                device_info=self.get_device(),
+            )
+        else:
+            # Home Assistant before 2026.11, where DeviceInfo is a dict.
+            # Unpacking it is deprecated from 2026.11 on, see docs/todo.md.
+            entry = registry.async_get_or_create(
+                config_entry_id=self.config_entry.entry_id, **self.get_device()
+            )
         self._device_id = entry.id
         return self._device_id
 

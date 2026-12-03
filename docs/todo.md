@@ -33,13 +33,15 @@ they are recorded so they are not rediscovered from scratch.
   compressor bit is backed by data. Run the heat pump in cooling mode for a few
   minutes: if 49 has the circuit reversed, T7 runs hot and T8 cold, as during
   a defrost. Not done in winter, since it cools the house.
-- **Move to the device APIs of Home Assistant 2026.11.** Both need the minimum
-  version in `hacs.json` raised from 2026.9.0, since 2026.10 does not have them
-  yet. Register the main device with `async_get_or_create_from_info` instead of
-  `async_get_or_create(**device_info)` in `coordinator.py`, which only works
-  through a dict compatibility layer that is to be deprecated. And decide
-  whether the room devices become child devices (`ChildDeviceInfo` with
-  `parent_device_id`) instead of linking with `via_device_id`. Child devices are
-  meant for parts of one product, `via_device` for separate products behind a
-  gateway, and the room sensors are somewhere in between. As children they
-  could drop the "WGT - " prefix from their names.
+- **Drop the fallbacks for Home Assistant before 2026.11.** The device
+  registration in `coordinator.py` uses the API of 2026.11 when Home Assistant
+  has it, and the old one otherwise: the minimum is still 2026.9.0, and
+  pytest-homeassistant-custom-component has no release for 2026.11 or later
+  yet. Once it has, move the tests to it, raise the minimum to 2026.11, and
+  keep only the new branch. The old API stops working in 2027.12.
+- **Decide whether the room devices become child devices.** Home Assistant
+  2026.11 added child devices (`ChildDeviceInfo` with `parent_device_id`) as an
+  alternative to linking with `via_device_id`. Child devices are meant for
+  parts of one product, `via_device` for separate products behind a gateway,
+  and the room sensors are somewhere in between. As children they could drop
+  the "WGT - " prefix from their names.
