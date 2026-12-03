@@ -2,9 +2,11 @@
 
 **English** | [Deutsch](README.de.md)
 
+<!-- ha-marketplace:exclude-start -->
 [![GitHub Release](https://img.shields.io/github/v/release/josa42/homeassistant-schwoerer-lueftung?style=flat-square)](https://github.com/josa42/homeassistant-schwoerer-lueftung/releases)
 [![License](https://img.shields.io/github/license/josa42/homeassistant-schwoerer-lueftung?style=flat-square)](LICENSE)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=flat-square)](https://hacs.xyz/)
+<!-- ha-marketplace:exclude-end -->
 
 A Home Assistant integration for [Schwörer](https://www.bauinfocenter.de/lueftung) ventilation and heating systems through Modbus TCP.
 
@@ -33,17 +35,20 @@ Control and monitor your Schwörer ventilation system with comprehensive Home As
 
 <br><br>
 
-## Installation
+## Requirements
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=josa42&repository=homeassistant-schwoerer-lueftung&category=integration)
-
-### Requirements
 - Home Assistant **2026.9.0** or newer
 - Schwörer ventilation system with Modbus TCP connectivity
 - Network connection to your ventilation unit
 
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=josa42&repository=homeassistant-schwoerer-lueftung&category=integration)
+
 [Manual installation](docs/manual_installation.md) covers adding the repository
 by hand and installing without HACS.
+<!-- ha-marketplace:exclude-end -->
 
 <br><br>
 

@@ -2,9 +2,11 @@
 
 [English](README.md) | **Deutsch**
 
+<!-- ha-marketplace:exclude-start -->
 [![GitHub Release](https://img.shields.io/github/v/release/josa42/homeassistant-schwoerer-lueftung?style=flat-square)](https://github.com/josa42/homeassistant-schwoerer-lueftung/releases)
 [![License](https://img.shields.io/github/license/josa42/homeassistant-schwoerer-lueftung?style=flat-square)](LICENSE)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=flat-square)](https://hacs.xyz/)
+<!-- ha-marketplace:exclude-end -->
 
 Eine Home-Assistant-Integration für Lüftungs- und Heizungsanlagen von [Schwörer](https://www.bauinfocenter.de/lueftung) über Modbus TCP.
 
@@ -33,17 +35,20 @@ Die Integration steuert und überwacht deine Schwörer-Lüftungsanlage: mehrere 
 
 <br><br>
 
-## Installation
+## Voraussetzungen
 
-[![Öffne deine Home-Assistant-Instanz und ein Repository im Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=josa42&repository=homeassistant-schwoerer-lueftung&category=integration)
-
-### Voraussetzungen
 - Home Assistant **2026.9.0** oder neuer
 - Eine Schwörer-Lüftungsanlage mit Modbus TCP
 - Eine Netzwerkverbindung zur Anlage
 
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+[![Öffne deine Home-Assistant-Instanz und ein Repository im Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=josa42&repository=homeassistant-schwoerer-lueftung&category=integration)
+
 Die [manuelle Installation](docs/manual_installation.de.md) beschreibt, wie du
 das Repository von Hand hinzufügst oder ohne HACS installierst.
+<!-- ha-marketplace:exclude-end -->
 
 <br><br>
 
