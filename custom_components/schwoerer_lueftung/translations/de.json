@@ -2,7 +2,7 @@
   "config": {
     "abort": {
       "already_configured": "Gerät ist bereits konfiguriert",
-      "reconfigure_successful": "Die IP-Adresse wurde geändert"
+      "reconfigure_successful": "Die Einstellungen wurden geändert"
     },
     "error": {
       "cannot_connect": "Verbindung zum Gerät fehlgeschlagen. Bitte überprüfe die IP-Adresse und ob bereits eine andere Modbus-Verbindung zur Anlage besteht: Sie lässt nur eine gleichzeitig zu.",
@@ -12,10 +12,13 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "IP-Adresse"
+          "device_type": "Gerätetyp",
+          "has_ground_heat_exchanger": "Hat Erdwärmetauscher (EWT)",
+          "host": "IP-Adresse",
+          "rooms": "Anzahl der Räume"
         },
-        "description": "Gib die neue IP-Adresse deiner Schwörer-Lüftungsanlage ein. Entitäten und ihr Verlauf bleiben erhalten.",
-        "title": "IP-Adresse ändern"
+        "description": "Ändere die Einstellungen deiner Schwörer-Lüftungsanlage. Entitäten und ihr Verlauf bleiben erhalten. Räume über der neuen Anzahl und die Entitäten einer Wärmepumpe oder eines Erdwärmetauschers, die nicht mehr ausgewählt sind, werden entfernt.",
+        "title": "Einstellungen ändern"
       },
       "user": {
         "data": {

@@ -67,6 +67,9 @@ by hand and installing without HACS.
 | **Number of Rooms**           | Rooms with climate control (1-17)                             | 1        |
 | **Has ground heat exchanger** | Enable if your system has a ground heat exchanger (EWT)       | Off      |
 
+Every setting can be changed later, see
+[Changing the settings](#changing-the-settings).
+
 > [!TIP]
 > Almost every entity is enabled on a fresh install. Three ship disabled: the undocumented T9 temperature, the device clock, and the per-room auxiliary heating binary sensor, which duplicates the switch next to it. Turn any of them on from the entity's own page.
 
@@ -163,11 +166,17 @@ remove or stop it, and power-cycle the unit if the connection does not free up.
 Also check that Modbus is enabled on the control panel and that the IP address
 opens the unit's web interface in a browser.
 
-### The unit has a new IP address
+### Changing the settings
 
-Open the integration under **Settings** → **Devices & Services**, then choose
-**Reconfigure** from its menu and enter the new address. Entities, their
-history, and the devices with their names and areas are kept.
+To give the unit a new IP address, add a room you missed during setup, or
+correct the device type or the ground heat exchanger, open the integration
+under **Settings** → **Devices & Services** and choose **Reconfigure** from its
+menu. The form holds the current settings. Entities, their history, and the
+devices with their names and areas are kept.
+
+What the new settings no longer cover is removed: the rooms beyond the new
+number, and the heat pump or ground heat exchanger entities once that hardware
+is no longer selected.
 
 ### Some entities stay unavailable
 

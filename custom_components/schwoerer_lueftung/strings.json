@@ -2,7 +2,7 @@
   "config": {
     "abort": {
       "already_configured": "Device is already configured",
-      "reconfigure_successful": "The IP address was changed"
+      "reconfigure_successful": "The settings were changed"
     },
     "error": {
       "cannot_connect": "Failed to connect to the device. Check the IP address, and that no other Modbus connection to the unit is open: it accepts only one at a time.",
@@ -12,10 +12,13 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "IP Address"
+          "device_type": "Device Type",
+          "has_ground_heat_exchanger": "Has ground heat exchanger (EWT)",
+          "host": "IP Address",
+          "rooms": "Number of Rooms"
         },
-        "description": "Enter the new IP address of your Schwörer ventilation system. Entities and their history are kept.",
-        "title": "Change IP Address"
+        "description": "Change the settings of your Schwörer ventilation system. Entities and their history are kept. Rooms beyond the new number, and the entities of a heat pump or ground heat exchanger no longer selected, are removed.",
+        "title": "Change Settings"
       },
       "user": {
         "data": {

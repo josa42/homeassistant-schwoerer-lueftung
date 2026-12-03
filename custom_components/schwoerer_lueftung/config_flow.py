@@ -12,6 +12,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import translation
 from homeassistant.helpers.selector import (
     NumberSelector,
@@ -83,16 +84,19 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     """Check the device answers and return the new entry's title."""
     await async_probe(hass, data[CONF_HOST])
 
-    model = MODEL_WGT if data[CONF_DEVICE_TYPE] == DEVICE_TYPE_WGT else MODEL_WRT
-
-    return {"title": f"{model} {data[CONF_HOST]}"}
+    return {"title": _title(data[CONF_DEVICE_TYPE], data[CONF_HOST])}
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
-    async def _get_schema(self) -> vol.Schema:
-        """Build schema with translated device type options."""
+    async def _get_schema(self, defaults: dict[str, Any] | None = None) -> vol.Schema:
+        """Build schema with translated device type options.
+
+        ``defaults`` prefills the form; reconfiguring passes the entry's
+        current settings, so a field left alone keeps its value.
+        """
+        defaults = defaults or {}
         translations = await translation.async_get_translations(
             self.hass, self.hass.config.language, "selector", {DOMAIN}
         )
@@ -107,11 +111,17 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         wgt_label = translations.get(wgt_key, "WGT (with heating)")
         wrt_label = translations.get(wrt_key, "WRT (ventilation only)")
 
+        host = (
+            vol.Required(CONF_HOST, default=defaults[CONF_HOST])
+            if CONF_HOST in defaults
+            else vol.Required(CONF_HOST)
+        )
         return vol.Schema(
             {
-                vol.Required(CONF_HOST): str,
+                host: str,
                 vol.Required(
-                    CONF_DEVICE_TYPE, default=DEFAULT_DEVICE_TYPE
+                    CONF_DEVICE_TYPE,
+                    default=defaults.get(CONF_DEVICE_TYPE, DEFAULT_DEVICE_TYPE),
                 ): SelectSelector(
                     SelectSelectorConfig(
                         options=[
@@ -121,8 +131,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
-                vol.Required(CONF_HAS_GROUND_HEAT_EXCHANGER, default=False): bool,
-                vol.Required(CONF_ROOMS, default=1): NumberSelector(
+                vol.Required(
+                    CONF_HAS_GROUND_HEAT_EXCHANGER,
+                    default=defaults.get(CONF_HAS_GROUND_HEAT_EXCHANGER, False),
+                ): bool,
+                vol.Required(CONF_ROOMS, default=defaults.get(CONF_ROOMS, 1)): NumberSelector(
                     NumberSelectorConfig(
                         min=1,
                         max=17,
@@ -132,6 +145,26 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ),
             }
         )
+
+    async def _rooms(
+        self, count: int, existing: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Rooms 1 to ``count``, keeping the entries of rooms that exist.
+
+        A new room is named the way the room devices are, "Room 3" or "Raum 3"
+        in the language Home Assistant runs in.
+        """
+        translations = await translation.async_get_translations(
+            self.hass, self.hass.config.language, "entity", {DOMAIN}
+        )
+        room_key = f"component.{DOMAIN}.entity.device.room.name"
+        room_prefix = translations.get(room_key, "Room")
+
+        known = {room["number"]: room for room in existing}
+        return [
+            known.get(n, {"number": n, "name": f"{room_prefix} {n}"})
+            for n in range(1, count + 1)
+        ]
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         """Handle the initial step."""
@@ -151,27 +184,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(user_input[CONF_HOST])
                 self._abort_if_unique_id_configured()
 
-                num_rooms = user_input[CONF_ROOMS]
-
-                # Store configuration with default slave ID
                 data = {
                     CONF_HOST: user_input[CONF_HOST],
                     CONF_DEVICE_TYPE: user_input[CONF_DEVICE_TYPE],
-                    CONF_ROOMS: [],
+                    CONF_ROOMS: await self._rooms(int(user_input[CONF_ROOMS]), []),
                     CONF_HAS_GROUND_HEAT_EXCHANGER: user_input[
                         CONF_HAS_GROUND_HEAT_EXCHANGER
                     ],
                 }
-
-                # Get translations to use the correct room prefix
-                translations = await translation.async_get_translations(
-                    self.hass, self.hass.config.language, "entity", {DOMAIN}
-                )
-                room_key = f"component.{DOMAIN}.entity.device.room.name"
-                room_prefix = translations.get(room_key, "Room")
-
-                for i in range(1, int(num_rooms) + 1):
-                    data[CONF_ROOMS].append({"number": i, "name": f"{room_prefix} {i}"})
 
                 return self.async_create_entry(title=info["title"], data=data)
 
@@ -179,11 +199,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None):
-        """Move the entry to a new IP address, keeping its entities and history.
+        """Change any setting of the entry, keeping its entities and history.
 
-        Only the host can change here. Entities are keyed on the entry, so they
-        survive as they are; the devices are keyed on the host and are moved
-        along with it.
+        Entities are keyed on the entry, so they survive as they are; the
+        devices are keyed on the host and are moved along with it. Whatever the
+        new settings no longer provide, rooms beyond the new count or the
+        entities of hardware no longer selected, is removed after the reload.
         """
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
@@ -208,28 +229,82 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _move_devices(self.hass, entry, old_host, host)
 
                 # A title the user renamed is theirs; only the generated one,
-                # which carries the old address, follows the move.
-                model = (
-                    MODEL_WGT
-                    if entry.data.get(CONF_DEVICE_TYPE) == DEVICE_TYPE_WGT
-                    else MODEL_WRT
-                )
+                # which carries the model and the address, follows the change.
                 title = entry.title
-                if title == f"{model} {old_host}":
-                    title = f"{model} {host}"
-                return self.async_update_reload_and_abort(
+                old_type = entry.data.get(CONF_DEVICE_TYPE, DEFAULT_DEVICE_TYPE)
+                if title == _title(old_type, old_host):
+                    title = _title(user_input[CONF_DEVICE_TYPE], host)
+
+                self.hass.config_entries.async_update_entry(
                     entry,
                     unique_id=host,
                     title=title,
-                    data_updates={CONF_HOST: host},
+                    data={
+                        **entry.data,
+                        CONF_HOST: host,
+                        CONF_DEVICE_TYPE: user_input[CONF_DEVICE_TYPE],
+                        CONF_HAS_GROUND_HEAT_EXCHANGER: user_input[
+                            CONF_HAS_GROUND_HEAT_EXCHANGER
+                        ],
+                        CONF_ROOMS: await self._rooms(
+                            int(user_input[CONF_ROOMS]), entry.data.get(CONF_ROOMS, [])
+                        ),
+                    },
                 )
+                await self.hass.config_entries.async_reload(entry.entry_id)
+                _remove_unprovided(self.hass, entry)
+                return self.async_abort(reason="reconfigure_successful")
 
-        schema = vol.Schema(
-            {vol.Required(CONF_HOST, default=entry.data[CONF_HOST]): str}
-        )
+        current = {
+            CONF_HOST: entry.data[CONF_HOST],
+            CONF_DEVICE_TYPE: entry.data.get(CONF_DEVICE_TYPE, DEFAULT_DEVICE_TYPE),
+            CONF_HAS_GROUND_HEAT_EXCHANGER: entry.data.get(
+                CONF_HAS_GROUND_HEAT_EXCHANGER, False
+            ),
+            CONF_ROOMS: len(entry.data.get(CONF_ROOMS, [])) or 1,
+        }
+        schema = await self._get_schema(user_input or current)
         return self.async_show_form(
             step_id="reconfigure", data_schema=schema, errors=errors
         )
+
+
+def _title(device_type: str, host: str) -> str:
+    """The title an entry is created with."""
+    model = MODEL_WGT if device_type == DEVICE_TYPE_WGT else MODEL_WRT
+    return f"{model} {host}"
+
+
+def _remove_unprovided(
+    hass: HomeAssistant, entry: config_entries.ConfigEntry
+) -> None:
+    """Remove the entities and devices the reloaded entry no longer provides.
+
+    Left alone they would stay as "no longer provided", stranded on a room
+    device that no longer exists or a WRT that has no heat pump. Skipped when
+    the reload did not get the entry running: then no platform said what it
+    provides, and everything would look stale.
+    """
+    if entry.state is not config_entries.ConfigEntryState.LOADED:
+        return
+    coordinator = entry.runtime_data
+
+    entities = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
+        if entity.unique_id not in coordinator.provided_unique_ids:
+            entities.async_remove(entity.entity_id)
+
+    # Removing a device takes its entities along, which settles the rooms.
+    wanted = {coordinator.get_device_identifier()} | {
+        coordinator.get_room_device_identifier(room["number"])
+        for room in entry.data.get(CONF_ROOMS, [])
+    }
+    devices = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        if not device.identifiers & wanted:
+            devices.async_update_device(
+                device.id, remove_config_entry_id=entry.entry_id
+            )
 
 
 def _move_devices(

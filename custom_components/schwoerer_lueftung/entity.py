@@ -68,6 +68,8 @@ class SchwoererEntity(CoordinatorEntity[Coordinator]):
         coordinator: Coordinator,
         description: SchwoererEntityDescription,
         room_number: int | None = None,
+        *,
+        unique_id: str | None = None,
     ) -> None:
         super().__init__(coordinator)
 
@@ -90,6 +92,9 @@ class SchwoererEntity(CoordinatorEntity[Coordinator]):
             )
             self._attr_translation_key = f"{description.key}_room"
             self._attr_device_info = coordinator.get_room_device(room_number)
+        if unique_id is not None:
+            self._attr_unique_id = unique_id
+        coordinator.provided_unique_ids.add(self._attr_unique_id)
 
         # Whether an entity starts enabled is the description's call. Home
         # Assistant applies this only when the entity is first registered, so

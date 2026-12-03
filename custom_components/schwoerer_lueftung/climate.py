@@ -52,12 +52,13 @@ class RoomClimate(SchwoererEntity, ClimateEntity):
     _attr_target_temperature_step = 0.5
 
     def __init__(self, coordinator: Coordinator, room_number: int) -> None:
-        super().__init__(coordinator, ROOM_CLIMATE, room_number)
-
         # Predates the shared unique_id scheme, so it is spelled out to keep
         # the entity's history across the upgrade.
-        self._attr_unique_id = (
-            f"{coordinator.config_entry.entry_id}_room_{room_number}_climate"
+        super().__init__(
+            coordinator,
+            ROOM_CLIMATE,
+            room_number,
+            unique_id=f"{coordinator.config_entry.entry_id}_room_{room_number}_climate",
         )
         self._attr_translation_key = ROOM_CLIMATE.key
 

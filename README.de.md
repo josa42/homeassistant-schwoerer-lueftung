@@ -67,6 +67,9 @@ das Repository von Hand hinzufügst oder ohne HACS installierst.
 | **Anzahl der Räume**            | Räume mit Raumregelung (1-17)                                 | 1        |
 | **Hat Erdwärmetauscher (EWT)**  | Einschalten, wenn deine Anlage einen Erdwärmetauscher hat     | Aus      |
 
+Jede Einstellung lässt sich später ändern, siehe
+[Einstellungen ändern](#einstellungen-ändern).
+
 > [!TIP]
 > Nach der Installation sind fast alle Entitäten aktiviert. Drei sind deaktiviert: die undokumentierte Temperatur T9, die Geräteuhr und der Binärsensor für die Zusatzheizung pro Raum, der denselben Wert zeigt wie der Schalter daneben. Du kannst jede davon auf ihrer eigenen Seite aktivieren.
 
@@ -164,11 +167,18 @@ frei, schalte die Anlage einmal aus und wieder ein.
 Prüfe außerdem, ob Modbus am Bedienteil aktiviert ist und ob sich unter der
 IP-Adresse im Browser die Weboberfläche der Anlage öffnet.
 
-### Die Anlage hat eine neue IP-Adresse
+### Einstellungen ändern
 
-Öffne die Integration unter **Einstellungen** → **Geräte & Dienste**, wähle in
-ihrem Menü **Neu konfigurieren** und gib die neue Adresse ein. Entitäten, ihr
-Verlauf und die Geräte mit ihren Namen und Bereichen bleiben erhalten.
+Um der Anlage eine neue IP-Adresse zu geben, einen bei der Einrichtung
+vergessenen Raum hinzuzufügen oder den Gerätetyp oder den Erdwärmetauscher zu
+korrigieren, öffne die Integration unter **Einstellungen** → **Geräte &
+Dienste** und wähle in ihrem Menü **Neu konfigurieren**. Das Formular enthält
+die aktuellen Einstellungen. Entitäten, ihr Verlauf und die Geräte mit ihren
+Namen und Bereichen bleiben erhalten.
+
+Was die neuen Einstellungen nicht mehr abdecken, wird entfernt: die Räume über
+der neuen Anzahl und die Entitäten von Wärmepumpe oder Erdwärmetauscher,
+sobald diese nicht mehr ausgewählt sind.
 
 ### Einige Entitäten bleiben nicht verfügbar
 

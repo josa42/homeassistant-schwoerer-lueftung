@@ -56,6 +56,9 @@ class Coordinator(DataUpdateCoordinator[UpdateReport]):
     ) -> None:
         self._room_devices: dict[int, DeviceInfo] = {}
         self.device = device
+        # Every entity the platforms create, enabled or not. Reconfiguring
+        # removes the registry entries outside it, see config_flow.
+        self.provided_unique_ids: set[str] = set()
 
         super().__init__(
             hass,

@@ -16,6 +16,7 @@ from custom_components.schwoerer_lueftung.const import (
     CONF_HAS_GROUND_HEAT_EXCHANGER,
     CONF_ROOMS,
     DEVICE_TYPE_WGT,
+    DEVICE_TYPE_WRT,
     DOMAIN,
 )
 from tests.conftest import make_entry
@@ -224,3 +225,126 @@ async def test_reconfigure_reports_an_unreachable_host(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
     assert wgt_entry.data[CONF_HOST] == "192.168.1.100"
+
+
+def _unique_ids(hass: HomeAssistant, entry) -> set[str]:
+    return {
+        e.unique_id
+        for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    }
+
+
+def _device_keys(hass: HomeAssistant, entry) -> set[str]:
+    return {
+        key
+        for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        for _, key in d.identifiers
+    }
+
+
+async def _reconfigure(hass: HomeAssistant, entry, **changes):
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: entry.data[CONF_HOST], **changes}
+    )
+    await hass.async_block_till_done()
+    return result
+
+
+async def test_reconfigure_prefills_the_current_settings(
+    hass: HomeAssistant, mock_modbus, wrt_entry
+) -> None:
+    await _setup(hass, wrt_entry)
+
+    result = await wrt_entry.start_reconfigure_flow(hass)
+
+    defaults = {
+        str(key): key.default() for key in result["data_schema"].schema
+    }
+    assert defaults == {
+        CONF_HOST: "192.168.1.100",
+        CONF_DEVICE_TYPE: DEVICE_TYPE_WRT,
+        CONF_HAS_GROUND_HEAT_EXCHANGER: False,
+        CONF_ROOMS: 2,
+    }
+
+
+async def test_reconfigure_adds_rooms_and_keeps_the_named_ones(
+    hass: HomeAssistant, mock_modbus, wgt_entry
+) -> None:
+    rooms = [{"number": 1, "name": "Küche"}, {"number": 2, "name": "Room 2"}]
+    wgt_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        wgt_entry, data={**wgt_entry.data, CONF_ROOMS: rooms}
+    )
+    await _setup(hass, wgt_entry)
+    before = _unique_ids(hass, wgt_entry)
+
+    result = await _reconfigure(hass, wgt_entry, **{CONF_ROOMS: 4})
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert wgt_entry.data[CONF_ROOMS] == [
+        *rooms,
+        {"number": 3, "name": "Room 3"},
+        {"number": 4, "name": "Room 4"},
+    ]
+    after = _unique_ids(hass, wgt_entry)
+    assert before < after
+    assert f"{wgt_entry.entry_id}_room_4_climate" in after
+    assert "192.168.1.100:502#4" in _device_keys(hass, wgt_entry)
+
+
+async def test_reconfigure_removes_the_rooms_beyond_the_new_count(
+    hass: HomeAssistant, mock_modbus, wgt_entry
+) -> None:
+    await _setup(hass, wgt_entry)
+
+    await _reconfigure(hass, wgt_entry, **{CONF_ROOMS: 1})
+
+    assert [room["number"] for room in wgt_entry.data[CONF_ROOMS]] == [1]
+    assert _device_keys(hass, wgt_entry) == {
+        "192.168.1.100:502",
+        "192.168.1.100:502#1",
+    }
+    unique_ids = _unique_ids(hass, wgt_entry)
+    assert f"{wgt_entry.entry_id}_room_1_climate" in unique_ids
+    assert not [u for u in unique_ids if "room_2" in u]
+
+
+async def test_reconfigure_to_a_wrt_removes_the_heating_entities(
+    hass: HomeAssistant, mock_modbus, wgt_entry
+) -> None:
+    """Disabled entities the WRT still provides are kept, the T9 among them."""
+    await _setup(hass, wgt_entry)
+    hass.config_entries.async_update_entry(wgt_entry, title="WGT 192.168.1.100")
+    entry_id = wgt_entry.entry_id
+    t9 = f"{entry_id}_temperature_t9"
+    entities = er.async_get(hass)
+    assert entities.async_get_entity_id("sensor", DOMAIN, t9) is not None
+
+    await _reconfigure(
+        hass,
+        wgt_entry,
+        **{CONF_DEVICE_TYPE: DEVICE_TYPE_WRT, CONF_HAS_GROUND_HEAT_EXCHANGER: False},
+    )
+
+    assert wgt_entry.title == "WRT 192.168.1.100"
+    unique_ids = _unique_ids(hass, wgt_entry)
+    assert t9 in unique_ids
+    assert f"{entry_id}_temperature_t10_outdoor" in unique_ids
+    assert f"{entry_id}_heat_pump_status" not in unique_ids
+    assert f"{entry_id}_ground_heat_exchanger_state" not in unique_ids
+    assert f"{entry_id}_room_1_climate" not in unique_ids
+    assert f"{entry_id}_current_temperature_room_1" in unique_ids
+
+
+async def test_reconfigure_keeps_a_title_the_user_gave(
+    hass: HomeAssistant, mock_modbus, wgt_entry
+) -> None:
+    await _setup(hass, wgt_entry)
+    hass.config_entries.async_update_entry(wgt_entry, title="Lüftung")
+
+    await _reconfigure(hass, wgt_entry, **{CONF_DEVICE_TYPE: DEVICE_TYPE_WRT})
+
+    assert wgt_entry.title == "Lüftung"

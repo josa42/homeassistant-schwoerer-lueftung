@@ -19,6 +19,11 @@ Releases before 2.0.0 are described on the
 
 ### Changed
 
+- **Reconfiguring changes every setting, not only the IP address.** The device
+  type, the ground heat exchanger and the number of rooms can be corrected
+  without removing the integration, so a room missed during setup is added in
+  place (#7). Rooms beyond a lower number, and the entities of hardware no
+  longer selected, are removed.
 - **The integration declares its category, fans and ventilation under
   climate.** The Marketplace in Home Assistant 2026.11 browses integrations by
   category.
